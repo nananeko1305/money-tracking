@@ -1,4 +1,5 @@
 import 'account_strings_en.dart';
+import 'bank_strings_en.dart';
 import 'checklist_strings_en.dart';
 import 'fixed_cost_strings_en.dart';
 import 'income_strings_en.dart';
@@ -18,7 +19,8 @@ class StringsEn extends AppStrings
         LoanStringsEn,
         AccountStringsEn,
         ChecklistStringsEn,
-        ShareStringsEn {
+        ShareStringsEn,
+        BankStringsEn {
   const StringsEn();
 
   @override
@@ -130,7 +132,7 @@ class StringsEn extends AppStrings
   String get onbMoneyTitle => 'Income, savings and loans';
   @override
   String get onbMoneyBody =>
-      'Enter your monthly income to see how much is still unallocated. Keep your funds under Savings, and track who owes whom under Loans.';
+      'Enter your monthly income and spread it over your categories. Keep your funds under Savings, and track who owes whom under Loans.';
   @override
   String get onbSkip => 'Skip';
   @override

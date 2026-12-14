@@ -11,12 +11,7 @@ mixin WeeklyStringsSr implements WeeklyStrings {
   @override
   String get setWeeklyBudget => 'Postavi nedeljni budžet';
   @override
-  String get weeklyBudgetEmptyMsg =>
-      'Upiši koliko smeš da potrošiš u jednoj nedelji, za sve kategorije zajedno. Nedelja počinje u ponedeljak.';
-  @override
-  String get spentThisWeek => 'Potrošeno ove nedelje:';
-  @override
-  String get leftThisWeek => 'Ostalo za ovu nedelju:';
+  String get leftThisWeek => 'Preostalo ove nedelje:';
   @override
   String get weeklyLimit => 'Nedeljni limit';
   @override
@@ -26,10 +21,6 @@ mixin WeeklyStringsSr implements WeeklyStrings {
 
   @override
   String weekOf(String spent, String limit) => '$spent od $limit';
-
-  @override
-  String newWeekIn(int n) =>
-      n == 1 ? 'Nova nedelja počinje sutra' : 'Nova nedelja za $n dana';
 
   @override
   String overCategoryLimit(String category, String over) =>

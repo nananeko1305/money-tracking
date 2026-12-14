@@ -14,6 +14,11 @@ class AppDrawer extends StatelessWidget {
   final VoidCallback onHowItWorks;
   final VoidCallback onChecklists;
   final VoidCallback onShareApp;
+
+  /// Whether the app may read the bank's notifications; null hides the
+  /// setting, where the phone has no such access to give.
+  final bool? bankNoticesEnabled;
+  final VoidCallback? onBankNotices;
   final String? accountEmail;
   final VoidCallback onChangePassword;
   final VoidCallback onSignOut;
@@ -25,6 +30,8 @@ class AppDrawer extends StatelessWidget {
     required this.onHowItWorks,
     required this.onChecklists,
     required this.onShareApp,
+    this.bankNoticesEnabled,
+    this.onBankNotices,
     required this.accountEmail,
     required this.onChangePassword,
     required this.onSignOut,
@@ -114,6 +121,16 @@ class AppDrawer extends StatelessWidget {
             _sectionLabel(t.settingsSection),
             _languageControl(context, scope, pal),
             _themeControl(context, scope, t, pal),
+            if (bankNoticesEnabled case final on?)
+              ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: Text(t.bankSetting),
+                subtitle: Text(on ? t.bankOn : t.bankOff),
+                onTap: () {
+                  Navigator.pop(context);
+                  onBankNotices?.call();
+                },
+              ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.help_outline),

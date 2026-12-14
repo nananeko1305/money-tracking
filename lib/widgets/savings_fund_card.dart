@@ -5,9 +5,9 @@ import '../models/savings_fund.dart';
 import '../theme.dart';
 import 'amount_row.dart';
 
-/// A single savings fund: its balance in each currency it holds, progress
-/// toward the goal (if any) and buttons to deposit or withdraw. Tapping the
-/// header opens the history.
+/// A single savings fund: its balance in each currency it holds, its
+/// automatic monthly deposit and progress toward the goal (if any) and
+/// buttons to deposit or withdraw. Tapping the header opens the history.
 class SavingsFundCard extends StatelessWidget {
   final SavingsFund fund;
   final VoidCallback onTap;
@@ -50,6 +50,11 @@ class SavingsFundCard extends StatelessWidget {
             AmountRow(
                 i == 0 ? t.savingsBalance : '', t.money(fund.balanceIn(c), c),
                 color: pal.positive, emphasized: true),
+          if (fund.hasMonthlyDeposit) ...[
+            const SizedBox(height: 4),
+            AmountRow(t.monthlyDepositRow,
+                t.money(fund.monthlyDeposit, fund.currency)),
+          ],
           if (fund.hasTarget) ..._goal(context, color, pal),
           const SizedBox(height: 12),
           Row(

@@ -57,7 +57,8 @@ class SavingsScreenState extends State<SavingsScreen> {
     await widget.storage.addFund(result.name,
         target: result.target,
         openingBalances: result.openingBalances,
-        currency: result.currency);
+        currency: result.currency,
+        monthlyDeposit: result.monthlyDeposit);
     await reload();
   }
 
@@ -68,7 +69,8 @@ class SavingsScreenState extends State<SavingsScreen> {
         name: result.name,
         target: result.target,
         openingBalances: result.openingBalances,
-        currency: result.currency);
+        currency: result.currency,
+        monthlyDeposit: result.monthlyDeposit);
     await reload();
   }
 

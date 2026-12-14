@@ -12,13 +12,13 @@ mixin IncomeStringsEn implements IncomeStrings {
   String get setIncome => 'Set income';
   @override
   String get incomeEmptyMsg =>
-      'Enter your salary or total budget for the month to see how much is still unallocated.';
+      'Enter your salary or total budget for the month, then spread it over your categories.';
   @override
   String get allocated => 'Allocated to categories:';
   @override
-  String get savingsThisMonth => 'Savings this month:';
+  String get unallocated => 'Not allocated yet:';
   @override
-  String get unallocated => 'Unallocated:';
+  String get overAllocated => 'Allocated too much:';
   @override
   String get leftOfIncome => 'Left of income:';
   @override

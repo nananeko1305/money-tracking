@@ -28,6 +28,10 @@ mixin SavingsStrings {
   String get noSavingsEntries;
   String get savingsNotFound;
   String get deleteSavingsTitle;
+  String get monthlyDepositLabel;
+  String get monthlyDepositHelp;
+  String get monthlyDepositRow;
+  String get autoDepositEntry;
 
   String deleteSavingsMsg(String fundName);
   String goalProgress(String percent);

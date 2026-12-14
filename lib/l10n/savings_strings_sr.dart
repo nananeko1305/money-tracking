@@ -57,6 +57,15 @@ mixin SavingsStringsSr implements SavingsStrings {
   String get savingsNotFound => 'Štednja nije pronađena';
   @override
   String get deleteSavingsTitle => 'Obriši štednju';
+  @override
+  String get monthlyDepositLabel => 'Automatska mesečna uplata (opciono)';
+  @override
+  String get monthlyDepositHelp =>
+      'Upisuje se sama svakog 1. u mesecu, počev od sledećeg';
+  @override
+  String get monthlyDepositRow => 'Automatski svakog meseca:';
+  @override
+  String get autoDepositEntry => 'Automatska uplata';
 
   @override
   String deleteSavingsMsg(String fundName) =>
