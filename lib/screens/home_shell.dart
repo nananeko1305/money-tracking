@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../l10n/error_text.dart';
 import '../services/auth_service.dart';
+import '../services/bank_notices.dart';
 import '../services/budget_repository.dart';
 import '../services/checklist_repository.dart';
 import '../services/fixed_cost_repository.dart';
 import '../services/live_user_data.dart';
 import '../services/loan_repository.dart';
+import '../services/merchant_rules.dart';
 import '../services/onboarding_store.dart';
 import '../services/push_service.dart';
 import '../services/savings_repository.dart';
@@ -54,6 +56,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final UpdatePrompt _updatePrompt = UpdatePrompt();
   final PushService _push = PushService();
   final OnboardingStore _onboarding = OnboardingStore();
+  final BankNotices _bank = const BankNotices();
+
+  /// Whether the phone lets the app read the bank's notifications; null
+  /// where there is no such thing, which hides the setting.
+  bool? _bankEnabled;
   late final StreamSubscription<void> _releaseSub;
   late final StreamSubscription<Object> _writeErrorSub;
 
@@ -73,6 +80,28 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted) _updatePrompt.offer(context);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _runStartupChecks());
+    _checkBankAccess();
+  }
+
+  Future<void> _checkBankAccess() async {
+    final enabled = await _bank.isEnabled();
+    if (mounted && enabled != _bankEnabled) {
+      setState(() => _bankEnabled = enabled);
+    }
+  }
+
+  /// Says what the access is for, then opens the phone's settings, where
+  /// only the user can turn it on or off.
+  Future<void> _openBankAccess() async {
+    final strings = AppScope.of(context).strings;
+    final open = await showConfirmDialog(
+      context,
+      title: strings.bankSetting,
+      message: strings.bankAccessMsg,
+      confirmLabel: strings.bankOpenSettings,
+      cancelLabel: strings.cancel,
+    );
+    if (open) await _bank.openSettings();
   }
 
   @override
@@ -87,7 +116,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// The month may have ended while the app was in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.session.closer.check();
+    if (state != AppLifecycleState.resumed) return;
+    widget.session.checkMonth();
+    _checkBankAccess();
   }
 
   /// Only the load-error view depends on this; the tabs follow the data
@@ -173,6 +204,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onHowItWorks: _showOnboarding,
         onChecklists: _openChecklists,
         onShareApp: () => showShareAppDialog(context),
+        bankNoticesEnabled: _bankEnabled,
+        onBankNotices: _openBankAccess,
         accountEmail: widget.session.email,
         onChangePassword: () => showChangePasswordDialog(context, widget.auth),
         onSignOut: _signOut,
@@ -185,7 +218,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 DashboardScreen(
                     storage: _storage,
                     savings: _savings,
-                    fixedCosts: _fixedCosts),
+                    fixedCosts: _fixedCosts,
+                    merchantRules: MerchantRules(widget.session.uid)),
                 FixedCostsScreen(storage: _fixedCosts),
                 SavingsScreen(storage: _savings),
                 LoansScreen(storage: _loans),

@@ -57,6 +57,15 @@ mixin SavingsStringsEn implements SavingsStrings {
   String get savingsNotFound => 'Savings not found';
   @override
   String get deleteSavingsTitle => 'Delete savings';
+  @override
+  String get monthlyDepositLabel => 'Automatic monthly deposit (optional)';
+  @override
+  String get monthlyDepositHelp =>
+      'Recorded by itself on the 1st of every month, starting next month';
+  @override
+  String get monthlyDepositRow => 'Automatically every month:';
+  @override
+  String get autoDepositEntry => 'Automatic deposit';
 
   @override
   String deleteSavingsMsg(String fundName) =>

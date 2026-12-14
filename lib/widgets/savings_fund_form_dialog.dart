@@ -11,16 +11,20 @@ class SavingsFundFormResult {
   final String name;
   final Map<MoneyCurrency, double> openingBalances;
   final double target;
-  final MoneyCurrency currency; // the goal's
+  final MoneyCurrency currency; // the goal's and the monthly deposit's
+
+  /// What the app deposits by itself every month; 0 means nothing.
+  final double monthlyDeposit;
   const SavingsFundFormResult(
-      this.name, this.openingBalances, this.target, this.currency);
+      this.name, this.openingBalances, this.target, this.currency,
+      {this.monthlyDeposit = 0});
 }
 
 /// Shows the add / edit savings fund dialog. Returns the entered values, or
 /// null if it was dismissed. Pass [existing] to prefill the fields for editing.
 /// A fund can already hold dinars and euros, so there is an opening balance
-/// for each; the goal is in one currency, picked under it. All are optional;
-/// left empty they are 0.
+/// for each; the goal and the automatic monthly deposit are in one currency,
+/// picked under them. All are optional; left empty they are 0.
 Future<SavingsFundFormResult?> showSavingsFundFormDialog(
   BuildContext context, {
   SavingsFund? existing,
@@ -34,6 +38,8 @@ Future<SavingsFundFormResult?> showSavingsFundFormDialog(
   };
   final targetController =
       TextEditingController(text: prefill(existing?.target));
+  final monthlyController =
+      TextEditingController(text: prefill(existing?.monthlyDeposit));
 
   double? optionalAmount(TextEditingController c) =>
       c.text.trim().isEmpty ? 0 : parseAmountInput(c.text);
@@ -44,8 +50,8 @@ Future<SavingsFundFormResult?> showSavingsFundFormDialog(
     builder: (ctx) => AlertDialog(
       title: Text(existing == null ? t.newSavings : t.editSavings),
       content: SingleChildScrollView(
-        // One builder for the whole form: the goal's currency suffix follows
-        // the currency selector under it.
+        // One builder for the whole form: the currency suffix of the goal and
+        // of the monthly deposit follows the currency selector under them.
         child: StatefulBuilder(
           builder: (_, setState) => Column(
             mainAxisSize: MainAxisSize.min,
@@ -86,6 +92,19 @@ Future<SavingsFundFormResult?> showSavingsFundFormDialog(
                   suffixText: t.currencySymbol(currency),
                 ),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('monthlyDeposit'),
+                controller: monthlyController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: t.monthlyDepositLabel,
+                  helperText: t.monthlyDepositHelp,
+                  helperMaxLines: 2,
+                  suffixText: t.currencySymbol(currency),
+                ),
+              ),
               const SizedBox(height: 8),
               CurrencySelector(
                 selected: currency,
@@ -109,10 +128,13 @@ Future<SavingsFundFormResult?> showSavingsFundFormDialog(
                 c: optionalAmount(controller),
             };
             final target = optionalAmount(targetController);
+            final monthly = optionalAmount(monthlyController);
             if (name.isEmpty ||
                 openings.values.any((v) => v == null || v < 0) ||
                 target == null ||
-                target < 0) {
+                target < 0 ||
+                monthly == null ||
+                monthly < 0) {
               ScaffoldMessenger.of(ctx).showSnackBar(
                 SnackBar(content: Text(t.invalidSavings)),
               );
@@ -128,7 +150,8 @@ Future<SavingsFundFormResult?> showSavingsFundFormDialog(
                         if (v! > 0) c: v,
                     },
                     target,
-                    currency));
+                    currency,
+                    monthlyDeposit: monthly));
           },
           child: Text(t.save),
         ),

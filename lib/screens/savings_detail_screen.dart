@@ -95,6 +95,11 @@ class _SavingsDetailScreenState extends State<SavingsDetailScreen> {
                 AmountRow(i == 0 ? t.openingBalance : '',
                     t.money(fund.openingIn(c), c)),
               ],
+              if (fund.hasMonthlyDeposit) ...[
+                const SizedBox(height: 6),
+                AmountRow(t.monthlyDepositRow,
+                    t.money(fund.monthlyDeposit, fund.currency)),
+              ],
               if (fund.hasTarget) ...[
                 const SizedBox(height: 6),
                 AmountRow(t.savingsGoal, t.money(fund.target, fund.currency)),
@@ -108,9 +113,11 @@ class _SavingsDetailScreenState extends State<SavingsDetailScreen> {
             emptyText: t.noSavingsEntries,
             titleOf: (e) => e.description.isNotEmpty
                 ? e.description
-                : e.amount >= 0
-                    ? t.depositEntry
-                    : t.withdrawalEntry,
+                : SavingsFund.isAutoDeposit(e)
+                    ? t.autoDepositEntry
+                    : e.amount >= 0
+                        ? t.depositEntry
+                        : t.withdrawalEntry,
             amountOf: (e) => t.signedMoney(e.amount, fund.currencyOf(e)),
             colorOf: (e) => e.amount >= 0 ? pal.positive : pal.spent,
             onDelete: _deleteEntry,

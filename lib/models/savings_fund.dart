@@ -18,6 +18,15 @@ class SavingsFund {
 
   /// Already saved before tracking began, per currency.
   Map<MoneyCurrency, double> openingBalances;
+
+  /// Deposited by the app on the first of every month, in [currency]; 0
+  /// means the fund has no automatic deposit.
+  double monthlyDeposit;
+
+  /// The last month ("YYYY-MM") the automatic deposit is settled for: paid,
+  /// or the month it was switched on in, which is not paid. Null while the
+  /// fund never had one.
+  String? depositedThrough;
   final String createdAt; // ISO date string
   List<Transaction> entries;
 
@@ -28,6 +37,8 @@ class SavingsFund {
     required this.createdAt,
     this.target = 0,
     this.currency = MoneyCurrency.rsd,
+    this.monthlyDeposit = 0,
+    this.depositedThrough,
     Map<MoneyCurrency, double>? openingBalances,
     List<Transaction>? entries,
   })  : openingBalances = openingBalances ?? {},
@@ -56,6 +67,18 @@ class SavingsFund {
 
   bool get hasTarget => target > 0;
 
+  bool get hasMonthlyDeposit => monthlyDeposit > 0;
+
+  /// The id of the automatic deposit for [month] ("YYYY-MM"). One per fund
+  /// and month, so two phones paying the same month write the same entry.
+  String autoDepositId(String month) => '$_autoPrefix$id-$month';
+
+  /// True for an entry the app deposited by itself.
+  static bool isAutoDeposit(Transaction entry) =>
+      entry.id.startsWith(_autoPrefix);
+
+  static const String _autoPrefix = 'auto-';
+
   /// Progress counts only the money in the goal's currency.
   double get percentOfTarget =>
       hasTarget ? (balanceIn(currency) / target) * 100 : 0;
@@ -82,6 +105,9 @@ class SavingsFund {
       createdAt: json['createdAt'] as String,
       target: (json['target'] as num?)?.toDouble() ?? 0,
       currency: currency,
+      // Absent in funds made before automatic deposits existed.
+      monthlyDeposit: (json['monthlyDeposit'] as num?)?.toDouble() ?? 0,
+      depositedThrough: json['depositedThrough'] as String?,
       // Before funds held several currencies there was one opening balance,
       // in the fund's currency.
       openingBalances: balances != null
@@ -119,6 +145,8 @@ class SavingsFund {
         'createdAt': createdAt,
         'target': target,
         'currency': currency.name,
+        'monthlyDeposit': monthlyDeposit,
+        'depositedThrough': ?depositedThrough,
         ...openingFields(openingBalances, currency),
         'entries': entries.map((e) => e.toJson()).toList(),
       };

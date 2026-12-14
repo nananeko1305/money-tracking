@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:budget_tracker/app.dart';
+import 'package:budget_tracker/widgets/category_card.dart';
+import 'package:budget_tracker/widgets/days_chip.dart';
+import 'package:budget_tracker/widgets/income_card.dart';
 
 /// Drives the income, savings and loans flows through the real UI, on a
 /// phone-sized screen so layout overflows would fail the test.
@@ -34,14 +37,23 @@ void main() {
       (tester) async {
     await pumpApp(tester);
 
+    // The days until the reset are a chip inside the income card, with or
+    // without an income, and not a banner of their own.
+    final daysChip = find.descendant(
+        of: find.byType(IncomeCard), matching: find.byType(DaysChip));
+    expect(daysChip, findsOneWidget);
+    expect(find.textContaining('do reseta'), findsOneWidget);
+
     await tapText(tester, 'Unesi prihod');
     await tester.enterText(
         find.widgetWithText(TextField, 'Dinari'), '120000');
     await tapText(tester, 'Sačuvaj');
+    expect(daysChip, findsOneWidget);
+    expect(find.textContaining('do reseta'), findsOneWidget);
 
     // With no categories yet, income, unallocated and left are all equal.
     expect(find.text('120.000 din'), findsNWidgets(3));
-    expect(find.text('Neraspoređeno:'), findsOneWidget);
+    expect(find.text('Još nije raspoređeno:'), findsOneWidget);
     expect(find.text('Preostalo od prihoda:'), findsOneWidget);
 
     // Editing keeps the full value (Serbian display groups with '.').
@@ -74,6 +86,49 @@ void main() {
     expect(find.text('50.000 din'), findsOneWidget); // unallocated
   });
 
+  testWidgets('money without a place is a warning that goes once it has one',
+      (tester) async {
+    await pumpApp(tester);
+    await tapText(tester, 'Unesi prihod');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Dinari'), '120000');
+    await tapText(tester, 'Sačuvaj');
+    expect(find.text('Još nije raspoređeno:'), findsOneWidget);
+
+    // The dashboard list builds only what is near the screen.
+    Future<void> scrollTo(Finder target, {bool up = false}) async {
+      await tester.dragUntilVisible(
+          target,
+          find.byType(ListView).hitTestable().first,
+          Offset(0, up ? 300 : -300));
+      await tester.pumpAndSettle();
+    }
+
+    // Every dinar has a place: no line about unallocated money at all.
+    await scrollTo(find.text('Dodaj kategoriju'));
+    await tapText(tester, 'Dodaj kategoriju');
+    await tester.enterText(find.widgetWithText(TextField, 'Naziv'), 'Hrana');
+    await tester.enterText(find.widgetWithText(TextField, 'Budžet'), '120000');
+    await tapText(tester, 'Sačuvaj');
+    await scrollTo(find.text('Mesečni prihod'), up: true);
+    expect(find.text('Raspoređeno u kategorije:'), findsOneWidget);
+    expect(find.text('Još nije raspoređeno:'), findsNothing);
+    expect(find.text('Raspoređeno previše:'), findsNothing);
+
+    // More planned than there is income: the other warning, as an amount.
+    final editCategory = find.descendant(
+        of: find.byType(CategoryCard), matching: find.byIcon(Icons.edit));
+    await scrollTo(editCategory);
+    await tester.tap(editCategory);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Budžet'), '130000');
+    await tapText(tester, 'Sačuvaj');
+    await scrollTo(find.text('Mesečni prihod'), up: true);
+    expect(find.text('Raspoređeno previše:'), findsOneWidget);
+    expect(find.text('10.000 din'), findsOneWidget);
+    expect(find.text('Još nije raspoređeno:'), findsNothing);
+  });
+
   testWidgets('the dashboard keeps dinars and euros apart', (tester) async {
     await pumpApp(tester);
     await tapText(tester, 'Unesi prihod');
@@ -83,6 +138,8 @@ void main() {
     await tapText(tester, 'Sačuvaj');
     expect(find.text('120.000 din'), findsNWidgets(3));
     expect(find.text('1.000 €'), findsNWidgets(3));
+    // The month resets once, so only the first income carries the days.
+    expect(find.byType(DaysChip), findsOneWidget);
 
     // A category in euros comes out of the euro income only.
     await tester.dragUntilVisible(find.text('Dodaj kategoriju'),
@@ -139,6 +196,31 @@ void main() {
     expect(find.text('60.000 din'), findsWidgets);
   });
 
+  testWidgets('savings: a fund shows its automatic monthly deposit',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byIcon(Icons.savings));
+    await tester.pumpAndSettle();
+
+    await tapText(tester, 'Dodaj štednju');
+    await tester.enterText(find.byType(TextField).at(0), 'Dinari');
+    await tester.enterText(find.byKey(const Key('monthlyDeposit')), '25000');
+    await tapText(tester, 'Sačuvaj');
+
+    expect(find.text('Automatski svakog meseca:'), findsOneWidget);
+    expect(find.text('25.000 din'), findsOneWidget);
+    // Nothing is deposited in the month it is switched on in.
+    expect(find.text('0 din'), findsWidgets);
+
+    // The form comes back with the amount, and clearing it switches it off.
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '25000'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('monthlyDeposit')), '');
+    await tapText(tester, 'Sačuvaj');
+    expect(find.text('Automatski svakog meseca:'), findsNothing);
+  });
+
   testWidgets('savings in euros are totalled apart and leave the income alone',
       (tester) async {
     await pumpApp(tester);
@@ -153,7 +235,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Devize');
     await tester.enterText(find.widgetWithText(TextField, 'Evri'), '1000');
     await tapText(tester, 'Evri'); // the goal's currency
-    expect(find.text('€'), findsNWidgets(2)); // euro opening balance and goal
+    // The euro opening balance, the goal and the monthly deposit.
+    expect(find.text('€'), findsNWidgets(3));
     await tapText(tester, 'Sačuvaj');
     expect(find.text('1.000 €'), findsWidgets);
     expect(find.textContaining('din'), findsNothing); // no dinars held

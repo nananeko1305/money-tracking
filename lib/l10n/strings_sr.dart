@@ -1,4 +1,5 @@
 import 'account_strings_sr.dart';
+import 'bank_strings_sr.dart';
 import 'checklist_strings_sr.dart';
 import 'fixed_cost_strings_sr.dart';
 import 'income_strings_sr.dart';
@@ -18,7 +19,8 @@ class StringsSr extends AppStrings
         LoanStringsSr,
         AccountStringsSr,
         ChecklistStringsSr,
-        ShareStringsSr {
+        ShareStringsSr,
+        BankStringsSr {
   const StringsSr();
 
   @override
@@ -129,7 +131,7 @@ class StringsSr extends AppStrings
   String get onbMoneyTitle => 'Prihod, štednja i pozajmice';
   @override
   String get onbMoneyBody =>
-      'Unesite mesečni prihod da vidite koliko je ostalo neraspoređeno. U Štednji vodite svoje fondove, a u Pozajmicama ko kome duguje.';
+      'Unesite mesečni prihod i rasporedite ga po kategorijama. U Štednji vodite svoje fondove, a u Pozajmicama ko kome duguje.';
   @override
   String get onbSkip => 'Preskoči';
   @override
