@@ -137,13 +137,15 @@ class BudgetRepository {
     ]);
   }
 
-  Future<void> addExpense(
-      String categoryId, double amount, String description) async {
+  /// [date] is when the money was spent, for an expense entered after the
+  /// fact (one taken from a bank notification); now when left out.
+  Future<void> addExpense(String categoryId, double amount, String description,
+      {DateTime? date}) async {
     final expense = Transaction(
       id: _ids.next(),
       amount: amount,
       description: description.trim(),
-      date: DateTime.now().toIso8601String(),
+      date: (date ?? DateTime.now()).toIso8601String(),
     );
     _write(_docs.expenses.doc(expense.id).set(_encoder.expense(
           expense,

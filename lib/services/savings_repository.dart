@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show Listenable;
 
 import '../models/money_currency.dart';
+import '../models/month_key.dart';
 import '../models/savings_fund.dart';
 import '../models/savings_totals.dart';
 import '../models/transaction.dart';
@@ -35,6 +36,8 @@ class SavingsRepository {
   /// Notifies whenever the account's data changes, on this phone or another.
   Listenable get changes => _session.live;
 
+  String get _thisMonth => monthKey(_session.clock());
+
   SavingsFund? _fundById(String id) =>
       _session.live.data?.savingsFunds.where((f) => f.id == id).firstOrNull;
 
@@ -49,11 +52,14 @@ class SavingsRepository {
           t.currency: t.thisMonth,
       };
 
+  /// A [monthlyDeposit] above 0 is deposited by the app on the first of
+  /// every month, starting with the next one (see [MonthlyDeposits]).
   Future<SavingsFund> addFund(
     String name, {
     double target = 0,
     Map<MoneyCurrency, double> openingBalances = const {},
     MoneyCurrency currency = MoneyCurrency.rsd,
+    double monthlyDeposit = 0,
   }) async {
     final fund = SavingsFund(
       id: _ids.next(),
@@ -63,24 +69,34 @@ class SavingsRepository {
       target: target,
       openingBalances: {...openingBalances},
       currency: currency,
+      monthlyDeposit: monthlyDeposit,
+      depositedThrough: monthlyDeposit > 0 ? _thisMonth : null,
     );
     _write(_docs.savingsFunds.doc(fund.id).set(_encoder.savingsFund(fund)));
     return fund;
   }
 
+  /// A [monthlyDeposit] of 0 switches the automatic deposit off. Switching
+  /// it on counts this month as settled, so the first deposit is next
+  /// month's; changing the amount of one that is on keeps its schedule.
   Future<void> updateFund(
     String id, {
     String? name,
     double? target,
     Map<MoneyCurrency, double>? openingBalances,
     MoneyCurrency? currency,
+    double? monthlyDeposit,
   }) async {
     final current = _fundById(id);
     final balances = openingBalances ?? current?.openingBalances ?? const {};
     final main = currency ?? current?.currency ?? MoneyCurrency.rsd;
+    final switchedOn = (monthlyDeposit ?? 0) > 0 &&
+        !(current?.hasMonthlyDeposit ?? false);
     _write(_docs.savingsFunds.doc(id).update({
       'name': ?name,
       'target': ?target,
+      'monthlyDeposit': ?monthlyDeposit,
+      if (switchedOn) 'depositedThrough': _thisMonth,
       if (currency != null) 'currency': currency.name,
       if (openingBalances != null || currency != null)
         ...SavingsFund.openingFields(balances, main),

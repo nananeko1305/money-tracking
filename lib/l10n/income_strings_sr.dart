@@ -12,13 +12,13 @@ mixin IncomeStringsSr implements IncomeStrings {
   String get setIncome => 'Unesi prihod';
   @override
   String get incomeEmptyMsg =>
-      'Unesi platu ili ukupan budžet za mesec da vidiš koliko je ostalo neraspoređeno.';
+      'Unesi platu ili ukupan budžet za mesec, pa ga rasporedi po kategorijama.';
   @override
   String get allocated => 'Raspoređeno u kategorije:';
   @override
-  String get savingsThisMonth => 'Štednja ovog meseca:';
+  String get unallocated => 'Još nije raspoređeno:';
   @override
-  String get unallocated => 'Neraspoređeno:';
+  String get overAllocated => 'Raspoređeno previše:';
   @override
   String get leftOfIncome => 'Preostalo od prihoda:';
   @override

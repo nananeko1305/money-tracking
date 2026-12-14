@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/money_currency.dart';
 
 import 'account_strings.dart';
+import 'bank_strings.dart';
 import 'checklist_strings.dart';
 import 'fixed_cost_strings.dart';
 import 'income_strings.dart';
@@ -19,7 +20,7 @@ import 'weekly_strings.dart';
 /// [StringsSr], English in [StringsEn]. Feature-specific strings are declared
 /// in their own contracts ([IncomeStrings], [WeeklyStrings], [FixedCostStrings],
 /// [SavingsStrings], [LoanStrings], [AccountStrings], [ChecklistStrings],
-/// [ShareStrings]), each implemented per language in its own file. Shared, language-neutral formatting (numbers, dates) is implemented
+/// [ShareStrings], [BankStrings]), each implemented per language in its own file. Shared, language-neutral formatting (numbers, dates) is implemented
 /// here.
 abstract class AppStrings
     with
@@ -30,7 +31,8 @@ abstract class AppStrings
         LoanStrings,
         AccountStrings,
         ChecklistStrings,
-        ShareStrings {
+        ShareStrings,
+        BankStrings {
   const AppStrings();
 
   String get localeCode;

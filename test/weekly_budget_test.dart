@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:budget_tracker/app.dart';
 import 'package:budget_tracker/models/money_currency.dart';
 import 'package:budget_tracker/services/budget_repository.dart';
+import 'package:budget_tracker/widgets/income_card.dart';
 
 import 'fake_account.dart';
 
@@ -71,12 +72,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final weeklyLine = find.byKey(IncomeCard.weeklyKey);
+
     await scrollTo(find.text('Postavi nedeljni budžet'));
     await tapText('Postavi nedeljni budžet');
     await tester.enterText(find.widgetWithText(TextField, 'Dinari'), '10000');
     await tapText('Sačuvaj');
-    expect(find.text('10.000 din'), findsNWidgets(2)); // budget, left
-    expect(find.text('Ostalo za ovu nedelju:'), findsOneWidget);
+    // It sits inside the income card, not in a card of its own: what is
+    // left of the week over a bar, and the link to set one is gone.
+    expect(
+        find.descendant(of: find.byType(IncomeCard), matching: weeklyLine),
+        findsOneWidget);
+    expect(find.text('Preostalo ove nedelje:'), findsOneWidget);
+    expect(find.text('10.000 din'), findsOneWidget);
+    expect(find.text('Postavi nedeljni budžet'), findsNothing);
+    double filled() => tester
+        .widget<LinearProgressIndicator>(find.descendant(
+            of: weeklyLine, matching: find.byType(LinearProgressIndicator)))
+        .value!;
+    expect(filled(), 0);
+
+    // Tapping it edits the budget.
+    await tester.tap(weeklyLine);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '10000'), findsOneWidget);
+    await tapText('Otkaži');
 
     await scrollTo(find.text('Dodaj kategoriju'));
     await tapText('Dodaj kategoriju');
@@ -101,11 +121,11 @@ void main() {
             'Nedeljni budžet: 500 din preko'),
         findsOneWidget);
 
-    // Every expense was kept, and the weekly card counts all of them.
-    await tester.dragUntilVisible(find.text('Potrošeno ove nedelje:'),
+    // Every expense was kept, and the week counts all of them.
+    await tester.dragUntilVisible(weeklyLine,
         find.byType(ListView).hitTestable().first, const Offset(0, 300));
     await tester.pumpAndSettle();
-    expect(find.text('10.500 din', skipOffstage: false), findsWidgets);
-    expect(find.text('-500 din', skipOffstage: false), findsOneWidget);
+    expect(find.text('-500 din'), findsOneWidget);
+    expect(filled(), 1); // past the budget the bar is full, not wider
   });
 }

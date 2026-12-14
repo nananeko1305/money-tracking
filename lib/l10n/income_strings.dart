@@ -8,8 +8,8 @@ mixin IncomeStrings {
   String get setIncome;
   String get incomeEmptyMsg;
   String get allocated;
-  String get savingsThisMonth;
   String get unallocated;
+  String get overAllocated;
   String get leftOfIncome;
   // Reports
   String get reportIncome;
