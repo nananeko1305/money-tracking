@@ -13,7 +13,11 @@ import java.io.File
  * nothing else that passes through the listener is read or stored.
  */
 object BankNotices {
-    private val banks = setOf("rs.yettelbank.app")
+    // Each bank's app, and the name its notices are shown under.
+    private val banks = mapOf(
+        "rs.yettelbank.app" to "Yettel Bank",
+        "hr.asseco.android.jimba.mUCI.rs" to "UniCredit Bank",
+    )
 
     // `adb shell cmd notification post` posts as the shell, which lets a
     // debug build be tried without making a real payment.
@@ -61,10 +65,17 @@ object BankNotices {
         onAdded?.invoke()
     }
 
-    /** The notices not handled yet, oldest first, as a JSON array. */
+    /**
+     * The notices not handled yet, oldest first, as a JSON array. Each one
+     * also says which bank it is from, by name; empty for a test notice.
+     */
     @Synchronized
     fun pending(context: Context): String =
-        JSONArray(read(context).filter { !it.optBoolean("done") }).toString()
+        JSONArray(
+            read(context)
+                .filter { !it.optBoolean("done") }
+                .onEach { it.put("bank", banks[it.optString("source")].orEmpty()) },
+        ).toString()
 
     /**
      * A handled notice keeps its id, so the same notification is not taken a
