@@ -7,6 +7,9 @@ import '../models/money_currency.dart';
 /// The first amount with a currency is the payment: banks put what was paid
 /// before the balance that is left. Numbers are read the Serbian way
 /// (1.250,00), and the English way (1,250.00) when they are written so.
+///
+/// The place is either named ("na prodajnom mestu LIDL") or listed after the
+/// amount and the date, the way Yettel Bank writes it.
 class BankNoticeParser {
   const BankNoticeParser();
 
@@ -28,6 +31,13 @@ class BankNoticeParser {
       r'(?:na prodajnom mestu|prodajno mesto|prodajnom mestu|mesto transakcije'
       r'|mesto|trgovac|kod trgovca|merchant)\s*:?\s*(.+?)\s*'
       r'(?=$|[.;\n]|,?\s+(?:dana|datum|vreme|iznos|u iznosu|raspolo|stanje|kartic)\b)',
+      caseSensitive: false);
+
+  /// The place where it is listed and not named: "iznos: 1,275.50 RSD,
+  /// 24.12.2026, MAXI 321        BEOGRAD . Trenutno raspolozivo: ...".
+  static final RegExp _placeAfterDate = RegExp(
+      '(?:$_currency),\\s*\\d{1,2}\\.\\d{1,2}\\.\\d{4}\\.?,\\s*(.+?)\\s*'
+      r'(?=$|\n|\s\.(?:\s|$)|\.?\s+(?:trenutno|raspolo|stanje)\b)',
       caseSensitive: false);
 
   /// Null when the words hold no amount: the notice is not a payment this
@@ -54,8 +64,17 @@ class BankNoticeParser {
       currency: currency.toLowerCase().startsWith(RegExp('eur|€'))
           ? MoneyCurrency.eur
           : MoneyCurrency.rsd,
-      merchant: _place.firstMatch(notice.text)?.group(1)?.trim() ?? '',
+      merchant: _placeIn(notice.text),
     );
+  }
+
+  /// The place a payment was made at; empty when the words give none.
+  static String _placeIn(String words) {
+    // A listed place is padded with spaces up to the town after it; the
+    // town is left out, so the same shop is one place wherever it stands.
+    final listed = _placeAfterDate.firstMatch(words)?.group(1);
+    if (listed != null) return listed.split(RegExp(r'\s{2,}')).first.trim();
+    return _place.firstMatch(words)?.group(1)?.trim() ?? '';
   }
 
   static double? _amount(String written) {
