@@ -25,9 +25,15 @@ class FakePhone {
   final List<String> done = [];
   int _next = 0;
 
-  void notify(String text) => notices.add({
+  void notify(
+    String text, {
+    String title = 'Yettel Bank',
+    String bank = 'Yettel Bank',
+  }) =>
+      notices.add({
         'id': 'n${_next++}',
-        'title': 'Yettel Bank',
+        'title': title,
+        'bank': bank,
         'text': text,
         'postedAt': DateTime(2026, 12, 14, 9, 30).millisecondsSinceEpoch,
       });
@@ -215,5 +221,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BankNoticesCard), findsNothing);
     expect(find.byType(CategoryCard), findsNothing);
+  });
+
+  testWidgets('a tap on a payment opens the whole notification under it',
+      (tester) async {
+    final phone = FakePhone(tester);
+    await pumpApp(tester);
+    phone.notify(lidl, title: 'Kupovina karticom');
+    await reopen(tester);
+
+    // Closed, the card shows the place and the amount only.
+    expect(find.text('LIDL SRBIJA KD 0123'), findsOneWidget);
+    expect(find.text(lidl), findsNothing);
+
+    await tester.tap(find.byTooltip('Prikaži celu poruku'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yettel Bank · 14.12.2026. 09:30'), findsOneWidget);
+    expect(find.text('Kupovina karticom'), findsOneWidget);
+    expect(find.text(lidl), findsOneWidget);
+    // The category and the buttons are still there to finish with.
+    expect(find.text('Izaberi kategoriju'), findsOneWidget);
+    expect(find.byTooltip('Dodaj trošak'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sakrij poruku'));
+    await tester.pumpAndSettle();
+    expect(find.text(lidl), findsNothing);
+  });
+
+  testWidgets('words cut short open in place, with the bank and the time',
+      (tester) async {
+    final phone = FakePhone(tester);
+    await pumpApp(tester);
+    const offer = 'Postovani, od danas vam je na raspolaganju nova ponuda '
+        'gotovinskog kredita sa fiksnom kamatnom stopom i rokom otplate do '
+        '71 meseca, bez troskova obrade zahteva. Vise informacija potrazite '
+        'u najblizoj ekspozituri ili u aplikaciji.';
+    phone.notify(offer, title: 'UniCredit Bank', bank: 'UniCredit Bank');
+    await reopen(tester);
+
+    Text words() => tester.widget<Text>(find.text(offer));
+    expect(words().maxLines, 3);
+
+    await tester.tap(find.byTooltip('Prikaži celu poruku'));
+    await tester.pumpAndSettle();
+    expect(words().maxLines, isNull);
+    // Once, not again under itself; the bank's name is not said twice.
+    expect(find.text(offer), findsOneWidget);
+    expect(find.text('UniCredit Bank · 14.12.2026. 09:30'), findsOneWidget);
+    expect(find.text('UniCredit Bank'), findsNothing);
   });
 }

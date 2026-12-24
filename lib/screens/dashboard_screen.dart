@@ -7,6 +7,7 @@ import '../models/category.dart';
 import '../models/currency_sums.dart';
 import '../models/income_totals.dart';
 import '../models/money_currency.dart';
+import '../models/pending_notice.dart';
 import '../models/weekly_spending.dart';
 import '../services/bank_notice_parser.dart';
 import '../services/bank_notices.dart';

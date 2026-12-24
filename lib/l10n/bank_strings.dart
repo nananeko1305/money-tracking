@@ -7,6 +7,8 @@ mixin BankStrings {
   String get bankAddExpense;
   String get bankDismiss;
   String get bankCardPayment;
+  String get bankShowMessage;
+  String get bankHideMessage;
   String get bankSetting;
   String get bankOn;
   String get bankOff;
